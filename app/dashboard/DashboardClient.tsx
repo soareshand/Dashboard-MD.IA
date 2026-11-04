@@ -217,6 +217,18 @@ export default function DashboardClient({ isEmbed }: { isEmbed: boolean }) {
           })}
         </nav>
 
+        <div className="px-3 pb-4">
+          <button
+            onClick={async () => {
+              await fetch('/api/auth/logout', { method: 'POST' });
+              window.location.href = '/login';
+            }}
+            className="w-full py-2 rounded-xl text-xs font-sora text-[#a2a2b2] hover:text-white hover:bg-[rgba(255,255,255,0.04)] transition-all"
+          >
+            Sair
+          </button>
+        </div>
+
       </aside>
 
       {/* ── Main content ── */}
