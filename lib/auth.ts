@@ -60,3 +60,27 @@ export function parseUsers(raw: string | undefined): Array<{ user: string; pass:
     })
     .filter((u): u is { user: string; pass: string } => u !== null && u.pass.length > 0);
 }
+
+// Acesso de agentes de IA: chave estática em AGENT_API_KEY, enviada como
+// "Authorization: Bearer <chave>" (ou header "x-api-key").
+// Leitura (GET/HEAD) em qualquer /api/*; escrita (POST/PUT) apenas nas rotas da allowlist abaixo. Nunca DELETE.
+const AGENT_WRITE_ROUTES: RegExp[] = [
+  /^\/api\/contatos(\/[^/]+)?\/?$/, // Monitoramento de Contato: criar e editar
+];
+
+function agentMethodAllowed(method: string, pathname: string): boolean {
+  if (method === 'GET' || method === 'HEAD') return true;
+  if (method === 'POST' || method === 'PUT') return AGENT_WRITE_ROUTES.some(r => r.test(pathname));
+  return false;
+}
+
+export async function verifyAgentKey(headers: Headers, expected: string | undefined, method: string, pathname: string): Promise<boolean> {
+  if (!expected || expected.length < 24) return false;
+  if (!agentMethodAllowed(method, pathname)) return false;
+  const auth = headers.get('authorization') ?? '';
+  const provided = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : (headers.get('x-api-key') ?? '').trim();
+  if (!provided) return false;
+  // Compara hashes para tempo constante independente do tamanho.
+  const h = async (s: string) => toB64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s))));
+  return safeEqual(await h(provided), await h(expected));
+}
