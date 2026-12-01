@@ -65,7 +65,12 @@ export function parseUsers(raw: string | undefined): Array<{ user: string; pass:
 // "Authorization: Bearer <chave>" (ou header "x-api-key").
 // Leitura (GET/HEAD) em qualquer /api/*; escrita (POST/PUT) apenas nas rotas da allowlist abaixo. Nunca DELETE.
 const AGENT_WRITE_ROUTES: RegExp[] = [
-  /^\/api\/contatos(\/[^/]+)?\/?$/, // Monitoramento de Contato: criar e editar
+  /^\/api\/contatos(\/[^/]+)?\/?$/,    // Monitoramento de Contato: criar e editar
+  /^\/api\/clientes(\/[^/]+)?\/?$/,    // Clientes (membros): criar e editar
+  /^\/api\/contratos(\/[^/]+)?\/?$/,   // Financeiro: contratos
+  /^\/api\/renovacoes(\/[^/]+)?\/?$/,  // Financeiro: renovações
+  /^\/api\/registrar-presenca\/?$/,    // Presença: registra uma sessão (substitui a sessão da data)
+  // Fora de propósito: /api/presenca-clear (apaga toda a presença) e qualquer DELETE.
 ];
 
 function agentMethodAllowed(method: string, pathname: string): boolean {

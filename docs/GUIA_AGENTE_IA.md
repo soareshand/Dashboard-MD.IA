@@ -23,9 +23,12 @@ Sem chave ou com chave errada, a API responde `401 {"error":"Não autenticado."}
 | Ação | Permitido |
 |---|---|
 | Ler dados (`GET`) em qualquer rota `/api/*-data` e nas listas abaixo | Sim |
-| Cadastrar contato em Monitoramento de Contato (`POST /api/contatos`) | Sim |
-| Editar contato (`PUT /api/contatos/{id}`) | Sim |
-| Qualquer outra escrita (clientes, contratos, renovações, tarefas, atividades...) | **Não** — retorna 401 |
+| Monitoramento de Contato: criar/editar (`POST /api/contatos`, `PUT /api/contatos/{id}`) | Sim |
+| Clientes (membros): criar/editar (`POST /api/clientes`, `PUT /api/clientes/{id}`) | Sim |
+| Financeiro: contratos (`/api/contratos`, `/api/contratos/{id}`) e renovações (`/api/renovacoes`, `/api/renovacoes/{id}`): criar/editar | Sim |
+| Presença: registrar sessão (`POST /api/registrar-presenca`) | Sim |
+| Apagar toda a presença (`/api/presenca-clear`) | **Não** |
+| Qualquer outra escrita (tarefas, atividades, produtos...) | **Não** — retorna 401 |
 | `DELETE` em qualquer rota | **Não** — retorna 401 |
 | Acessar páginas (`/dashboard`) | **Não** — só a API |
 
@@ -141,7 +144,67 @@ Caso típico — registrar que houve contato hoje:
 | `400 Contato é obrigatório.` | Faltou `medico` |
 | `500 Erro ao salvar contato.` | Falha no servidor/banco; tente de novo uma vez e, se persistir, avise o usuário |
 
-## 6. Exemplos de tarefas
+## 6. Clientes (membros)
+
+`POST /api/clientes` (criar) e `PUT /api/clientes/{id}` (editar; `id` vem de `clientes-data.membros[].id`).
+
+| Campo | Obrigatório | Observação |
+|---|---|---|
+| `nome` | **Sim** | Nome completo do médico |
+| `situacao` | Não | `"Ativo"` ou `"Inativo"` (padrão `"Ativo"`) |
+| `grupo` | Não | Ex.: `"Mentorado"` |
+| `clinica`, `razaoSocial`, `clinicas` | Não | Texto |
+| `entrada`, `saida`, `dataNascimento` | Não | `YYYY-MM-DD` |
+| `cpf`, `cnpj`, `telefone`, `email`, `endereco`, `cep` | Não | Texto |
+| `estado` | Não | Sigla do estado (ex.: `"SP"`) |
+| `produtos` | Não | Objeto `{ "<id do produto>": true }` (ids em `geral-data.catalog`) |
+| `conexoesOficial`, `conexoesNaoOficial` | Não | Número |
+
+**Cuidados:**
+- Antes de criar, procure em `clientes-data.membros` se a pessoa **já existe** (evite duplicar).
+- No `PUT`, campos omitidos viram vazio e `situacao` volta para `"Ativo"`. Leia o registro atual e reenvie **todos** os campos, mudando só o necessário.
+- Para inativar um membro use `PUT` com `situacao: "Inativo"` e `saida`. Nunca tente apagar.
+- Use o nome do membro **exatamente** como cadastrado: é por ele que contratos, renovações, presença e contatos são ligados.
+
+## 7. Financeiro
+
+### Contratos — `POST /api/contratos`, `PUT /api/contratos/{id}`
+
+| Campo | Obrigatório | Valores |
+|---|---|---|
+| `medico` | **Sim** | Nome igual ao do membro ativo |
+| `statusContrato` | Não | `"Não enviado"`, `"Enviado"`, `"Assinado"`, `"Não precisa"` (padrão `"Enviado"`) |
+| `valor` | Não | Número em reais, sem símbolo (ex.: `20964`) |
+| `statusFinanceiro` | Não | `"Em Aberto"`, `"Pago Parcial"`, `"Pago"`, `"Permuta"` (padrão `"Em Aberto"`) |
+| `notaFiscal`, `observacoes` | Não | Texto |
+
+### Renovações — `POST /api/renovacoes`, `PUT /api/renovacoes/{id}`
+
+Mesmos campos de contratos (sem `notaFiscal`), mais `data` (`YYYY-MM-DD`, data da renovação).
+
+Para listar e pegar os `id`: `GET /api/financeiro-data` (`contratos` e `renovacoes`).
+
+**Cuidados:** é dinheiro. **Sempre confirme com o usuário** valor, médico e status antes de gravar. No `PUT`, reenvie todos os campos. Não crie contrato/renovação duplicado: consulte antes.
+
+## 8. Presença
+
+`POST /api/registrar-presenca`
+
+```json
+{
+  "data": "01/12/2026",
+  "presencas": {
+    "Nome do Médico A": "Presente",
+    "Nome do Médico B": "Faltou"
+  }
+}
+```
+
+- `data` no formato **DD/MM/AAAA**; valores aceitos: `"Presente"` ou `"Faltou"`.
+- **Atenção:** a chamada **substitui por completo a sessão daquela data** (apaga o que existia e grava o novo). Para corrigir uma só pessoa, leia a sessão em `presenca-data` (`grid`/`sessoes`), e reenvie **todos** os nomes da sessão com a correção.
+- Use os nomes dos membros exatamente como cadastrados.
+
+## 9. Exemplos de tarefas
 
 - **"Quem está com contato atrasado?"** → `GET /api/clientes-data`, filtrar `contatos` por `status` crítico/em alerta e `diasSemContato`; listar nome, clínica e dias sem contato.
 - **"Como está o cliente X?"** → `GET /api/geral-data`, achar o card pelo `nome`/`clinica` e resumir score, NPS, presença, renovação e contrato.
