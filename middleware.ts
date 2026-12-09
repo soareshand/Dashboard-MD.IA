@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, verifySession, verifyAgentKey } from '@/lib/auth';
 
 // Rotas que continuam públicas: quiz dos médicos (e os POSTs que ele faz) e o próprio login.
-const PUBLIC_PREFIXES = ['/quiz/', '/login', '/api/auth/', '/api/submit-', '/api/validate-token'];
+const PUBLIC_PREFIXES = ['/quiz/', '/login', '/api/auth/', '/api/submit-', '/api/validate-token', '/api/ping'];
 
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
