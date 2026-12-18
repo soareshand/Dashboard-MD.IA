@@ -152,7 +152,7 @@ Caso típico — registrar que houve contato hoje:
 |---|---|---|
 | `nome` | **Sim** | Nome completo do médico |
 | `situacao` | Não | `"Ativo"` ou `"Inativo"` (padrão `"Ativo"`) |
-| `grupo` | Não | Ex.: `"Mentorado"` |
+| `grupo` | Não | `"Mentorado"`, `"Infinite Gear"` ou `"Hermes"` |
 | `clinica`, `razaoSocial`, `clinicas` | Não | Texto |
 | `entrada`, `saida`, `dataNascimento` | Não | `YYYY-MM-DD` |
 | `cpf`, `cnpj`, `telefone`, `email`, `endereco`, `cep` | Não | Texto |

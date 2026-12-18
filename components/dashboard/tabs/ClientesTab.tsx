@@ -742,6 +742,7 @@ function MembroModal({
                 <option value="">— Selecionar —</option>
                 <option value="Mentorado">Mentorado</option>
                 <option value="Infinite Gear">Infinite Gear</option>
+                <option value="Hermes">Hermes</option>
               </select>
             </div>
             <div className="sm:col-span-2">
